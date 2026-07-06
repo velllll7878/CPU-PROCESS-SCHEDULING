@@ -1,8 +1,19 @@
 import os
+import sys
+import threading
+import webbrowser
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS 
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+def resource_path(relative_path):
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+
+    return os.path.join(base_path, relative_path)
+
+BASE_DIR = resource_path(".")
 app = Flask(__name__)
 CORS(app)
 
@@ -264,4 +275,5 @@ def calculate():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5050)
+    threading.Timer(1.0, lambda: webbrowser.open("http://127.0.0.1:5050")).start()
+    app.run(debug=False, port=5050, use_reloader=False)
