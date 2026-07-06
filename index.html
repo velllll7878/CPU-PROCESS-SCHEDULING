@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Process Scheduling Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #283044;
+      background: #f7f4ff;
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: 30px;
+      color: #2c3150;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: #6e7488;
+      font-size: 15px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e6e1f5;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(76, 67, 120, 0.04);
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #2c3150;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #525a73;
+    }
+
+    select, input {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid #d8d8ea;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      color: #283044;
+      outline: none;
+      background: #fff;
+    }
+
+    select:focus, input:focus {
+      border-color: #8ba5ff;
+      box-shadow: 0 0 0 3px rgba(139, 165, 255, 0.2);
+    }
+
+    .quantum-field {
+      display: none;
+    }
+
+    .process-inputs-list {
+      margin-top: 16px;
+      border-top: 1px solid #eee;
+      padding-top: 16px;
+    }
+
+    .process-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fffaf0;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #fcefd2;
+    }
+
+    .proc-badge {
+      background: #ffd6a5;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .small-input-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .small-input-group label {
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    .small-input-group input {
+      min-height: 32px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      min-height: 38px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.15s ease;
+      flex: 1;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .add-btn { background: #b8f2e6; color: #1d4e43; }
+    .calc-btn { background: #ffd6a5; color: #5c3a10; }
+    .remove-btn {
+      background: #ffcad4;
+      color: #6d2735;
+      min-height: 32px;
+      max-width: 32px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      color: #23304f;
+      font-size: 13px;
+      padding: 12px;
+      font-weight: 700;
+    }
+
+    th:nth-child(even), th:nth-child(odd) {
+      background: #c3cdff;
+    }
+
+    td {
+      padding: 12px;
+      border-top: 1px solid #eee;
+      font-size: 14px;
+    }
+
+    /* Gantt Track Style */
+    .gantt-track {
+      display: flex;
+      width: 100%;
+      border: 1px solid #d8d8ea;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fafafa;
+      min-height: 55px;
+      margin-top: 10px;
+    }
+
+    .gantt-idle-text {
+      width: 100%;
+      text-align: center;
+      color: #9da3b6;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gantt-node {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      position: relative;
+      border-right: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .gantt-node-start {
+      position: absolute;
+      left: 4px;
+      bottom: 2px;
+      font-size: 9px;
+      font-weight: normal;
+      color: #525a73;
+    }
+
+    .gantt-node-end {
+      position: absolute;
+      right: 4px;
+      bottom: 2px;
+      font-size: 9px;
+      font-weight: normal;
+      color: #525a73;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .metric-box {
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .box-wait { background: #ffe5ec; }
+    .box-turn { background: #e2f0cb; }
+
+    .metric-num {
+      font-size: 34px;
+      font-weight: 800;
+      color: #24293f;
+      margin-top: 4px;
+    }
+
+    .err-msg {
+      display: none;
+      background: #ffcad4;
+      color: #6d2735;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 850px) {
+      .dashboard { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="page">
+    <header class="header">
+      <h1>Process Scheduling Calculator</h1>
+      <p class="subtitle">Compare FCFS, non-preemptive SJF, and Round Robin scheduling with per-process metrics and a visual Gantt chart.</p>
+    </header>
+
+    <div class="dashboard">
+      
+      <section class="card">
+        <h2 class="card-title">Inputs</h2>
+        
+        <div class="form-group">
+          <label for="algorithm">Algorithm</label>
+          <select id="algorithm">
+            <option value="FCFS">First-Come, First-Served</option>
+            <option value="SJF">Shortest Job First</option>
+            <option value="RR">Round Robin</option>
+          </select>
+        </div>
+
+        <div class="form-group quantum-field" id="quantumField">
+          <label for="quantum">Time Quantum</label>
+          <input id="quantum" type="number" min="1" value="2" />
+        </div>
+
+        <div class="process-inputs-list" id="inputsContainer">
+          </div>
+
+        <div class="btn-row">
+          <button type="button" class="add-btn" onclick="addNewInputRow()">Add Process</button>
+          <button type="button" class="calc-btn" onclick="sendToBackend()">Calculate</button>
+        </div>
+
+        <div class="err-msg" id="errorBox"></div>
+      </section>
+
+      <section>
+        <div class="card">
+          <h2 class="card-title">Schedule Table</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>Arrival Time</th>
+                  <th>Burst Time</th>
+                  <th>Start Time</th>
+                  <th>End Time</th>
+                  <th>Waiting Time</th>
+                  <th>Turnaround Time</th>
+                </tr>
+              </thead>
+              <tbody id="tableRecords">
+                <tr><td colspan="7" style="text-align:center; color:#999;">No data calculated yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Gantt Chart</h2>
+          <div class="gantt-track" id="ganttTrack">
+            <div class="gantt-idle-text">The timeline will appear here.</div>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box box-wait">
+            <label>Average Waiting Time</label>
+            <div class="metric-num" id="avgWaitLabel">0.00</div>
+          </div>
+          <div class="metric-box box-turn">
+            <label>Average Turnaround Time</label>
+            <div class="metric-num" id="avgTurnLabel">0.00</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const algoSelector = document.getElementById("algorithm");
+    const qField = document.getElementById("quantumField");
+    const container = document.getElementById("inputsContainer");
+    const errorBox = document.getElementById("errorBox");
+    const ganttTrack = document.getElementById("ganttTrack");
+    const tableRecords = document.getElementById("tableRecords");
+
+    let totalProcessesCreated = 0;
+
+    algoSelector.addEventListener("change", () => {
+      qField.style.display = algoSelector.value === "RR" ? "block" : "none";
+    });
+
+    function addNewInputRow(arrValue = 0, burstValue = 1) {
+      totalProcessesCreated++;
+      const pId = `P${totalProcessesCreated}`;
+
+      const row = document.createElement("div");
+      row.className = "process-input-row";
+      row.dataset.id = pId;
+      row.innerHTML = `
+        <span class="proc-badge">${pId}</span>
+        <div class="small-input-group">
+          <label>Arrival</label>
+          <input type="number" class="arr-val" min="0" value="${arrValue}">
+        </div>
+        <div class="small-input-group">
+          <label>Burst</label>
+          <input type="number" class="bst-val" min="1" value="${burstValue}">
+        </div>
+        <button type="button" class="remove-btn" onclick="removeInputRow(this)">x</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function removeInputRow(btn) {
+      btn.closest(".process-input-row").remove();
+      resetDisplayToIdle();
+    }
+
+    function resetDisplayToIdle() {
+      tableRecords.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#999;">No data calculated yet.</td></tr>`;
+      ganttTrack.innerHTML = `<div class="gantt-idle-text">The timeline will appear here.</div>`;
+      document.getElementById("avgWaitLabel").textContent = "0.00";
+      document.getElementById("avgTurnLabel").textContent = "0.00";
+    }
+
+    function gatherDataFromUI() {
+      const rows = Array.from(container.querySelectorAll(".process-input-row"));
+      return rows.map(row => ({
+        id: row.dataset.id,
+        arrivalTime: Number(row.querySelector(".arr-val").value),
+        burstTime: Number(row.querySelector(".bst-val").value)
+      }));
+    }
+
+    function drawVisualGantt(timelineSteps) {
+      ganttTrack.innerHTML = "";
+      if(!timelineSteps || timelineSteps.length === 0) {
+        ganttTrack.innerHTML = `<div class="gantt-idle-text">The timeline will appear here.</div>`;
+        return;
+      }
+
+      const totalTime = timelineSteps[timelineSteps.length - 1].endTime;
+      const themeColors = ["#ffd6a5", "#b8f2e6", "#ffcad4", "#caffbf", "#ffc6ff", "#a0c4ff"];
+
+      timelineSteps.forEach((step, idx) => {
+        const stepDuration = step.endTime - step.startTime;
+        if(stepDuration <= 0) return;
+
+        const widthPct = (stepDuration / totalTime) * 100;
+        const block = document.createElement("div");
+        block.className = "gantt-node";
+        block.style.width = `${widthPct}%`;
+
+        // LOGIC PARA SA MAAYOS NA KULAY NG CPU IDLE BLOCK
+        if (step.id === "IDLE") {
+          block.style.backgroundColor = "#e2e4e9";
+          block.style.color = "#8a8f9f";
+          block.style.fontStyle = "italic";
+        } else {
+          block.style.backgroundColor = themeColors[idx % themeColors.length];
+          block.style.color = "#23304f";
+        }
+
+        block.innerHTML = `
+          <span>${step.id}</span>
+          <span class="gantt-node-start">${step.startTime}</span>
+          <span class="gantt-node-end">${step.endTime}</span>
+        `;
+        ganttTrack.appendChild(block);
+      });
+    }
+
+    function renderTableRows(serverData) {
+      tableRecords.innerHTML = "";
+      serverData.processes.forEach(p => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-weight:700; color:#3d4669;">${p.id}</td>
+          <td>${p.arrivalTime}</td>
+          <td>${p.burstTime}</td>
+          <td>${p.startTime}</td>
+          <td>${p.endTime}</td>
+          <td>${p.waitingTime}</td>
+          <td>${p.turnaroundTime}</td>
+        `;
+        tableRecords.appendChild(tr);
+      });
+    }
+
+    async function sendToBackend() {
+      errorBox.style.display = "none";
+      errorBox.textContent = "";
+
+      const payload = {
+        algorithm: algoSelector.value,
+        quantum: Number(document.getElementById("quantum").value),
+        processes: gatherDataFromUI()
+      };
+
+      try {
+        const response = await fetch("http://127.0.0.1:5050/calculate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Could not reach the Python backend.");
+        }
+
+        renderTableRows(result);
+        
+        const timelineData = result.ganttData || result.timeline || [];
+        drawVisualGantt(timelineData);
+
+        document.getElementById("avgWaitLabel").textContent = Number(result.averageWaitingTime).toFixed(2);
+        document.getElementById("avgTurnLabel").textContent = Number(result.averageTurnaroundTime).toFixed(2);
+
+      } catch (err) {
+        resetDisplayToIdle();
+        errorBox.textContent = err.message === "Failed to fetch" 
+          ? "Could not reach the Python backend. Start Flask on port 5050, then try again." 
+          : err.message;
+        errorBox.style.display = "block";
+      }
+    }
+
+    // Default Seed Values
+    addNewInputRow(3, 5);
+    addNewInputRow(1, 3);
+    addNewInputRow(2, 8);
+  </script>
+</body>
+</html>
