@@ -36,7 +36,7 @@ def add_metrics(scheduled_processes, timeline_steps):
     total_waiting_time = 0
     total_turnaround_time = 0
 
-    # Kunin lamang ang mga totoong proseso (i-filter out ang IDLE)
+    
     real_processes = [p for p in scheduled_processes if p["id"] != "IDLE"]
     unique_processes = {}
     
@@ -87,7 +87,7 @@ def calculate_fcfs(processes):
     scheduled_processes = []
 
     for process in sorted_processes:
-        # Kung may gap sa pagitan ng kasalukuyang oras at arrival, lagyan ng IDLE
+        
         if current_time < process["arrivalTime"]:
             timeline_steps.append({
                 "id": "IDLE",
@@ -124,7 +124,7 @@ def calculate_sjf(processes):
         ]
 
         if not available_processes:
-            # Kung walang available, ibig sabihin idle ang CPU hanggang sa susunod na pinakamalapit na arrival
+    
             next_arrival = min(process["arrivalTime"] for process in remaining_processes)
             timeline_steps.append({
                 "id": "IDLE",
@@ -178,7 +178,7 @@ def calculate_rr(processes, quantum):
     next_process_index = 0
 
     while len([p for p in remaining_times if remaining_times[p] > 0]) > 0 or ready_queue or next_process_index < len(sorted_processes):
-        # Ipasok ang mga bagong dating na proseso sa queue
+        
         while (
             next_process_index < len(sorted_processes)
             and sorted_processes[next_process_index]["arrivalTime"] <= current_time
@@ -187,7 +187,7 @@ def calculate_rr(processes, quantum):
             next_process_index += 1
 
         if not ready_queue:
-            # Kung walang laman ang queue pero may parating pang proseso, mag-insert ng IDLE block
+            
             if next_process_index < len(sorted_processes):
                 next_arrival = sorted_processes[next_process_index]["arrivalTime"]
                 timeline_steps.append({
@@ -216,7 +216,7 @@ def calculate_rr(processes, quantum):
             "endTime": current_time
         })
 
-        # Ipasok ang mga dumating habang nagpapatakbo ng slice
+        
         while (
             next_process_index < len(sorted_processes)
             and sorted_processes[next_process_index]["arrivalTime"] <= current_time

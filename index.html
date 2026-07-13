@@ -202,16 +202,65 @@
       font-size: 14px;
     }
 
-    /* Gantt Track Style */
-    .gantt-track {
+    /* --- BAGONG GANTT CHART SYSTEM NA COMPATIBLE SA VS CODE --- */
+    .gantt-container {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    /* Ang hilera ng mga kulay na blocks */
+    .gantt-block-row {
       display: flex;
       width: 100%;
       border: 1px solid #d8d8ea;
       border-radius: 8px;
+      min-height: 55px;
       overflow: hidden;
       background: #fafafa;
-      min-height: 55px;
-      margin-top: 10px;
+    }
+
+    .gantt-vscode-node {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      border-right: 1px solid rgba(0,0,0,0.12);
+    }
+
+    .gantt-vscode-node:last-child {
+      border-right: none;
+    }
+
+    /* Ang hilera para sa timeline numbers sa pinakailalim */
+    .gantt-number-row {
+      display: flex;
+      width: 100%;
+      margin-top: 6px;
+      position: relative;
+    }
+
+    .gantt-vscode-num-wrapper {
+      position: relative;
+      height: 20px;
+    }
+
+    .vscode-timeline-text {
+      position: absolute;
+      right: 0;
+      transform: translateX(50%);
+      font-size: 12px;
+      font-weight: 700;
+      color: #2c3150;
+    }
+
+    /* Espesyal na tapat para sa pinakaunang zero */
+    .vscode-timeline-text.zero-start {
+      left: 0;
+      right: auto;
+      transform: translateX(-50%);
     }
 
     .gantt-idle-text {
@@ -222,35 +271,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .gantt-node {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      font-weight: 700;
-      font-size: 13px;
-      position: relative;
-      border-right: 1px solid rgba(0,0,0,0.08);
-    }
-
-    .gantt-node-start {
-      position: absolute;
-      left: 4px;
-      bottom: 2px;
-      font-size: 9px;
-      font-weight: normal;
-      color: #525a73;
-    }
-
-    .gantt-node-end {
-      position: absolute;
-      right: 4px;
-      bottom: 2px;
-      font-size: 9px;
-      font-weight: normal;
-      color: #525a73;
     }
 
     .metrics-grid {
@@ -299,10 +319,10 @@
     </header>
 
     <div class="dashboard">
-      
+     
       <section class="card">
         <h2 class="card-title">Inputs</h2>
-        
+       
         <div class="form-group">
           <label for="algorithm">Algorithm</label>
           <select id="algorithm">
@@ -353,8 +373,11 @@
 
         <div class="card">
           <h2 class="card-title">Gantt Chart</h2>
-          <div class="gantt-track" id="ganttTrack">
-            <div class="gantt-idle-text">The timeline will appear here.</div>
+          <!-- Binago ang container para maging dalawang magkahiwalay na layers -->
+          <div class="gantt-container" id="ganttTrack">
+            <div class="gantt-block-row">
+              <div class="gantt-idle-text">The timeline will appear here.</div>
+            </div>
           </div>
         </div>
 
@@ -416,7 +439,10 @@
 
     function resetDisplayToIdle() {
       tableRecords.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#999;">No data calculated yet.</td></tr>`;
-      ganttTrack.innerHTML = `<div class="gantt-idle-text">The timeline will appear here.</div>`;
+      ganttTrack.innerHTML = `
+        <div class="gantt-block-row">
+          <div class="gantt-idle-text">The timeline will appear here.</div>
+        </div>`;
       document.getElementById("avgWaitLabel").textContent = "0.00";
       document.getElementById("avgTurnLabel").textContent = "0.00";
     }
@@ -433,23 +459,34 @@
     function drawVisualGantt(timelineSteps) {
       ganttTrack.innerHTML = "";
       if(!timelineSteps || timelineSteps.length === 0) {
-        ganttTrack.innerHTML = `<div class="gantt-idle-text">The timeline will appear here.</div>`;
+        ganttTrack.innerHTML = `
+          <div class="gantt-block-row">
+            <div class="gantt-idle-text">The timeline will appear here.</div>
+          </div>`;
         return;
       }
 
       const totalTime = timelineSteps[timelineSteps.length - 1].endTime;
       const themeColors = ["#ffd6a5", "#b8f2e6", "#ffcad4", "#caffbf", "#ffc6ff", "#a0c4ff"];
 
+      // Gumawa ng dalawang magkahiwalay na hilera: isa sa blocks, isa sa numbers
+      const blockRow = document.createElement("div");
+      blockRow.className = "gantt-block-row";
+
+      const numberRow = document.createElement("div");
+      numberRow.className = "gantt-number-row";
+
       timelineSteps.forEach((step, idx) => {
         const stepDuration = step.endTime - step.startTime;
         if(stepDuration <= 0) return;
 
         const widthPct = (stepDuration / totalTime) * 100;
+
+        // 1. I-render ang Block Layer
         const block = document.createElement("div");
-        block.className = "gantt-node";
+        block.className = "gantt-vscode-node";
         block.style.width = `${widthPct}%`;
 
-        // LOGIC PARA SA MAAYOS NA KULAY NG CPU IDLE BLOCK
         if (step.id === "IDLE") {
           block.style.backgroundColor = "#e2e4e9";
           block.style.color = "#8a8f9f";
@@ -458,14 +495,26 @@
           block.style.backgroundColor = themeColors[idx % themeColors.length];
           block.style.color = "#23304f";
         }
+        block.innerHTML = `<span>${step.id}</span>`;
+        blockRow.appendChild(block);
 
-        block.innerHTML = `
-          <span>${step.id}</span>
-          <span class="gantt-node-start">${step.startTime}</span>
-          <span class="gantt-node-end">${step.endTime}</span>
-        `;
-        ganttTrack.appendChild(block);
+        // 2. I-render ang Timeline Number Layer sa ilalim gamit ang kaparehong sukat (width)
+        const numWrapper = document.createElement("div");
+        numWrapper.className = "gantt-vscode-num-wrapper";
+        numWrapper.style.width = `${widthPct}%`;
+
+        let numHTML = "";
+        if (idx === 0) {
+          numHTML += `<span class="vscode-timeline-text zero-start">${step.startTime}</span>`;
+        }
+        numHTML += `<span class="vscode-timeline-text">${step.endTime}</span>`;
+        
+        numWrapper.innerHTML = numHTML;
+        numberRow.appendChild(numWrapper);
       });
+
+      ganttTrack.appendChild(blockRow);
+      ganttTrack.appendChild(numberRow);
     }
 
     function renderTableRows(serverData) {
@@ -509,7 +558,7 @@
         }
 
         renderTableRows(result);
-        
+       
         const timelineData = result.ganttData || result.timeline || [];
         drawVisualGantt(timelineData);
 
@@ -518,17 +567,16 @@
 
       } catch (err) {
         resetDisplayToIdle();
-        errorBox.textContent = err.message === "Failed to fetch" 
-          ? "Could not reach the Python backend. Start Flask on port 5050, then try again." 
+        errorBox.textContent = err.message === "Failed to fetch"
+          ? "Could not reach the Python backend. Start Flask on port 5050, then try again."
           : err.message;
         errorBox.style.display = "block";
       }
     }
 
-    // Default Seed Values
-    addNewInputRow(3, 5);
-    addNewInputRow(1, 3);
-    addNewInputRow(2, 8);
+    addNewInputRow(0, 0);
+    addNewInputRow(0, 0);
+    addNewInputRow(0, 0);
   </script>
 </body>
 </html>
